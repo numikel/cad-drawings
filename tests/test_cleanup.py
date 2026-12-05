@@ -34,7 +34,7 @@ def make_run(
     if age_days:
         manifest = ctx.dir / "manifest.json"
         data = json.loads(manifest.read_text("utf-8"))
-        stamp = dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=age_days)
+        stamp = dt.datetime.now(dt.UTC) - dt.timedelta(days=age_days)
         data["started"] = stamp.isoformat(timespec="seconds")
         manifest.write_text(json.dumps(data), encoding="utf-8")
     return ctx
@@ -290,7 +290,7 @@ def test_running_with_a_live_owner_is_never_touched_even_with_an_old_heartbeat(
     tmp_path: Path,
 ) -> None:
     ctx = make_run(tmp_path, age_days=3)
-    stamp = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(hours=2)).isoformat(timespec="seconds")
+    stamp = (dt.datetime.now(dt.UTC) - dt.timedelta(hours=2)).isoformat(timespec="seconds")
     _set_status(ctx, state="running", pid=os.getpid(), updated=stamp)
     _, data = run_cmd("--older-than", "1", "--yes", "--run-dir", str(tmp_path))
     assert ctx.dir.exists() and any("still running" in w for w in data["warnings"])

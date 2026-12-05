@@ -2,12 +2,12 @@
 name = "cad-drawings-dev"
 version = "0.0.0"
 description = "Dev environment for the cad-drawings agent skill (not a distributable package)."
-requires-python = ">=3.10"
+requires-python = ">=3.12"
 dependencies = [
-    "ezdxf>=1.4.4",
-    "pypdfium2>=5",
-    "pillow",
-    "matplotlib",
+    "ezdxf>=1.4.5",
+    "pypdfium2>=5.15.2",
+    "pillow>=13.0.0",
+    "matplotlib>=3.11.2",
     "pywin32>=312; sys_platform == 'win32'",
 ]
 
@@ -24,4 +24,4 @@ addopts = "-m 'not com'"
 
 [tool.ruff]
 line-length = 100
-target-version = "py310"
+target-version = "py312"

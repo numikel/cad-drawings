@@ -61,11 +61,9 @@ import uuid
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from pathlib import Path
 from types import SimpleNamespace
-from typing import Any, TypeVar
+from typing import Any
 
 from .result import CadError, ExitCode
-
-T = TypeVar("T")
 
 # --- HRESULTs (signed 32-bit, as pywintypes.com_error reports them) -------------------------
 RPC_E_CALL_REJECTED = -2147418111  # 0x80010001
@@ -303,7 +301,7 @@ def backoff_delay(attempt: int, base_delay: float, max_delay: float) -> float:
     return min(max_delay, base_delay * (2**attempt))
 
 
-def retry(
+def retry[T](
     fn: Callable[..., T],
     *args: Any,
     tries: int = 12,
@@ -343,7 +341,7 @@ def retry(
     ) from last
 
 
-def retry_expr(expr: Callable[[], T], **kw: Any) -> T:
+def retry_expr[T](expr: Callable[[], T], **kw: Any) -> T:
     """``retry`` for an expression: ``retry_expr(lambda: doc.Blocks.Item(i))``."""
     return retry(expr, **kw)
 
@@ -1316,7 +1314,7 @@ class AcadSession:
         if self._disp is not None:
             self._app = _wrap(self._disp)
 
-    def _app_call(self, expr: Callable[[Any], T], **kw: Any) -> T:
+    def _app_call[T](self, expr: Callable[[Any], T], **kw: Any) -> T:
         if self._dead:
             raise self._timeout_error("CAD call", 0.0)
 

@@ -4,7 +4,7 @@
 
 [![CI](https://github.com/numikel/cad-drawings/actions/workflows/ci.yml/badge.svg)](https://github.com/numikel/cad-drawings/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](pyproject.toml)
+[![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue.svg)](pyproject.toml)
 [![Agent Skill](https://img.shields.io/badge/agent%20skill-agentskills.io-informational.svg)](https://agentskills.io/specification)
 [![skills.sh](https://skills.sh/b/numikel/cad-drawings)](https://skills.sh/numikel/cad-drawings)
 
@@ -164,7 +164,7 @@ flowchart TD
 
 ## Requirements
 
-- Python 3.10+, `ezdxf` ≥ 1.4.0, `pypdfium2`, `Pillow`, `matplotlib` (and `pywin32` ≥ 307 on Windows for COM). These are the versions CI tests against. `doctor` checks them and recommends `ezdxf` 1.4.4 and `pywin32` 312: older versions keep working and `doctor` only suggests an `upgrade` command.
+- Python 3.12+, `ezdxf` ≥ 1.4.0, `pypdfium2` ≥ 5.0, `Pillow` ≥ 10.1, `matplotlib` ≥ 3.10 (and `pywin32` ≥ 307 on Windows for COM). These are the versions CI tests against. `doctor` checks them and recommends `ezdxf` 1.4.5, `pypdfium2` 5.15.2, `Pillow` 13.0.0, `matplotlib` 3.11.2, and `pywin32` 312: older versions keep working and `doctor` only suggests an `upgrade` command.
 - For DWG files, one of: ODA File Converter, LibreDWG, or AutoCAD or a compatible CAD with COM on Windows.
 
 | | Windows | macOS | Linux |

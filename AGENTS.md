@@ -31,7 +31,7 @@ Terms that identify a client or a source project are never written into the repo
 - **Script output contract:** short JSON on stdout (< ~4 KB), details in files, diagnostics on stderr, exit codes 0 ok / 1 error / 2 bad args / 3 missing dependency / 4 resource busy / 5 timeout / 6 precondition failed / 7 partial. No interactive prompts; `--dry-run` and explicit `--overwrite`; UTF-8 forced internally.
 - **Never name a module after the standard library** (`inspect.py` once broke `import ezdxf`).
 - **COM tests run serially, one instance, synthetic fixtures only**, marked `@pytest.mark.com`, and only after the maintainer confirms no CAD work is in progress.
-- Dev environment: `.venv` (Python 3.13, ezdxf>=1.4.4, pywin32>=312). On Windows `uv run` can fail from some shells; call `.venv/Scripts/python.exe -m <tool>` instead.
+- Dev environment: Python >=3.12 (`.venv` Python 3.13, `ezdxf>=1.4.5`, `pypdfium2>=5.15.2`, `pillow>=13.0.0`, `matplotlib>=3.11.2`, `pywin32>=312`). On Windows `uv run` can fail from some shells; call `.venv/Scripts/python.exe -m <tool>` instead.
 
 ## Releasing and versions
 

@@ -7,6 +7,20 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-05
+
+### Changed
+
+- Raised minimum Python version to 3.12+ (Python 3.10 reached EOL in October 2026); CI matrix now tests Python 3.12 and 3.13.
+- Updated recommended Python dependency versions to `ezdxf>=1.4.5`, `pypdfium2>=5.15.2`, `pillow>=13.0.0`, `matplotlib>=3.11.2`, and `pywin32>=312` (with `numpy` 2.x natively supported).
+- Raised the `matplotlib` required floor to `3.10` (removing the legacy `numpy<2` constraint in `tests/min-deps.txt`) and added an explicit `pillow` required floor (`10.1`, oldest release with Python 3.12 wheels and `Image.Resampling`).
+- Excluded `tests/min-deps.txt` from Dependabot updates so Dependabot tracks `pyproject.toml` and GitHub Actions without conflicting against the compatibility floor.
+- Aligned install commands and dependency documentation across `cad.py`, CI workflows, `README.md`, `AGENTS.md`, `backends-and-install.md`, and `THIRD_PARTY_NOTICES.md`.
+
+### Fixed
+
+- `qa` PDF text extraction now uses `pypdfium2`'s `get_text_bounded()` instead of `get_text_range()` for full Unicode coverage.
+
 ## [0.4.0] - 2026-10-29
 
 Fixes from a field report: an agent drew new geometry on a DWG with its own raw COM script, because `doctor` reported working packages as missing and the skill had no documented way to add content to a DWG. The scenario is now an eval (id 7); the before and after runs are in [docs/measurements.md](docs/measurements.md).

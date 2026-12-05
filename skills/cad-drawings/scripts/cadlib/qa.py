@@ -300,7 +300,7 @@ def _pdf_text(path: Path) -> str | None:
     except Exception:  # noqa: BLE001
         return None
     try:
-        parts = [pdf[i].get_textpage().get_text_range() for i in range(len(pdf))]
+        parts = [pdf[i].get_textpage().get_text_bounded() for i in range(len(pdf))]
     except Exception:  # noqa: BLE001
         return None
     finally:

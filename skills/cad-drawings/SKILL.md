@@ -11,12 +11,12 @@ description: >-
   3D models, or PDF or raster image editing.
 license: MIT
 compatibility: >-
-  Python 3.10+ with ezdxf 1.4.0+ (1.4.4+ recommended) and pypdfium2. DWG files require AutoCAD
-  or a compatible CAD via COM (Windows, pywin32 307+, 312+ recommended), ODA File Converter, or
-  LibreDWG. Run scripts/doctor.py first to check what is installed and get install options per
-  platform.
+  Python 3.12+ with ezdxf 1.4.0+ (1.4.5+ recommended) and pypdfium2 5.0+ (5.15.2+ recommended).
+  DWG files require AutoCAD or a compatible CAD via COM (Windows, pywin32 307+, 312+ recommended),
+  ODA File Converter, or LibreDWG. Run scripts/doctor.py first to check what is installed and get
+  install options per platform.
 metadata:
-  version: "0.4.0"
+  version: "0.5.0"
 ---
 
 ## Overview

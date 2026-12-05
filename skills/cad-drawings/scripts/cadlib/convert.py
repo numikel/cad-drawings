@@ -564,9 +564,9 @@ def ensure_dxf(
         if hit is not None:
             ctx.log(f"cache hit for {src.name} ({conv.name})")
             warnings = [APPROX_WARNING] if conv.approximate else []
-            made = datetime.datetime.fromtimestamp(
-                hit.stat().st_mtime, tz=datetime.timezone.utc
-            ).strftime("%Y-%m-%d %H:%M UTC")
+            made = datetime.datetime.fromtimestamp(hit.stat().st_mtime, tz=datetime.UTC).strftime(
+                "%Y-%m-%d %H:%M UTC"
+            )
             warnings.append(
                 f"CACHED_CONVERSION: DXF taken from the conversion cache, made earlier by "
                 f"{conv.name} on {made}; tell the user"

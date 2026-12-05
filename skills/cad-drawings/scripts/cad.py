@@ -23,10 +23,10 @@ from cadlib.result import CadError, ExitCode, Result, emit, force_utf8
 
 # import name -> what to tell the user to install (the agent must ask before installing)
 _PIP_NAMES = {
-    "ezdxf": "ezdxf>=1.4.4",
-    "PIL": "pillow",
-    "matplotlib": "matplotlib",
-    "pypdfium2": "pypdfium2",
+    "ezdxf": "ezdxf>=1.4.5",
+    "PIL": "pillow>=13.0.0",
+    "matplotlib": "matplotlib>=3.11.2",
+    "pypdfium2": "pypdfium2>=5.15.2",
     "win32com": "pywin32>=312",
     "pythoncom": "pywin32>=312",
 }

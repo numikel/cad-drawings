@@ -281,6 +281,33 @@ def test_word_search_is_case_insensitive_and_ignores_line_breaks(tmp_path: Path)
     assert qa.check_pdf(pdf, require=("fire safety",)) == []
 
 
+def test_pdf_text_uses_get_text_bounded_and_preserves_unicode(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import pypdfium2 as pdfium
+
+    pdf = make_pdf(tmp_path / "unicode.pdf", (420, 297), text="Maßstab 1:100\nCafé — Ω")
+    real_bounded = pdfium.PdfTextPage.get_text_bounded
+    calls = 0
+
+    def spy_bounded(self: Any, *args: Any, **kwargs: Any) -> str:
+        nonlocal calls
+        calls += 1
+        assert args == () and kwargs == {}
+        return str(real_bounded(self, *args, **kwargs))
+
+    def forbid_range(self: Any, *args: Any, **kwargs: Any) -> str:
+        raise AssertionError("get_text_range must not be called")
+
+    monkeypatch.setattr(pdfium.PdfTextPage, "get_text_bounded", spy_bounded)
+    monkeypatch.setattr(pdfium.PdfTextPage, "get_text_range", forbid_range)
+
+    extracted = qa._pdf_text(pdf)
+    assert calls == 1
+    assert extracted is not None
+    assert "maßstab 1:100 café — ω" in extracted
+
+
 def test_a_pdf_without_text_layer_says_so_when_words_are_requested(tmp_path: Path) -> None:
     pdf = make_pdf(tmp_path / "notext.pdf", (420, 297))
     found = qa.check_pdf(pdf, require=("anything",))
