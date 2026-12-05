@@ -9,6 +9,7 @@ This project uses the following open-source and third-party components.
 | [ezdxf](https://github.com/mozman/ezdxf) | MIT | Read and analyze DXF files; approximate rendering |
 | [pypdfium2](https://github.com/chinapandaman/pypdfium2) | Apache-2.0 / BSD-3-Clause | Convert PDF to PNG (PDFium + support code) |
 | [Pillow](https://python-pillow.org/) | HPND-like (permissive) | Image resizing and cropping (direct dependency) |
+| [matplotlib](https://matplotlib.org/) | PSF-based (permissive) | Required rasterization backend of the approximate (ezdxf) render |
 | [numpy](https://numpy.org/) | BSD-3 | Numeric computation (transitive via ezdxf and matplotlib) |
 | [fonttools](https://github.com/fonttools/fonttools) | MIT | Font utilities (transitive via ezdxf and matplotlib) |
 | [pyparsing](https://github.com/pyparsing/pyparsing) | MIT | Parsing (transitive via ezdxf and matplotlib) |
@@ -18,7 +19,6 @@ This project uses the following open-source and third-party components.
 | Component | License | Use | Install if… |
 |---|---|---|---|
 | [pywin32](https://github.com/pywin32) | PSF / BSD | COM automation of the user's own CAD instance (Windows only) | Needed only for COM features; the user must hold a CAD licence |
-| [matplotlib](https://matplotlib.org/) | PSF-based (permissive) | Required rasterization backend of the approximate (ezdxf) render | Always |
 | [PyMuPDF (fitz)](https://pymupdf.io/) | **AGPL-3.0 OR commercial** | Faster PDF → PNG conversion (than pypdfium2), only with `render --raster pymupdf` | You need speed and accept AGPL terms, OR have a commercial license; **not recommended for distribution** |
 
 ## External programs (not bundled)

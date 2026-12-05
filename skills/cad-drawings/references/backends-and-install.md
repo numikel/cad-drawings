@@ -20,24 +20,32 @@ Each versioned package has two levels. The **required** version is the oldest on
 
 ### Always present (required dependencies)
 
-**ezdxf 1.4.0+ (1.4.4 recommended)**
+**ezdxf 1.4.0+ (1.4.5 recommended)**
 - What: Read and query DXF and DWG files; render to PNG without CAD
-- Install: `pip install "ezdxf>=1.4.4"` (included in the skill environment)
+- Install: `pip install "ezdxf>=1.4.5"` (included in the skill environment)
 - License: MIT
-- Required: 1.4.0. Before 1.3.1 `ezdxf.edgeminer`, which `measure` imports, does not exist; with 1.3.5 the sheet frame is not found when it is an old-style (heavy) polyline. Recommended: 1.4.4 (rendering and xref fixes). Check: `python -c "import ezdxf; print(ezdxf.__version__)"`
+- Required: 1.4.0. Before 1.3.1 `ezdxf.edgeminer`, which `measure` imports, does not exist; with 1.3.5 the sheet frame is not found when it is an old-style (heavy) polyline. Recommended: 1.4.5 (rendering and xref fixes). Check: `python -c "import ezdxf; print(ezdxf.__version__)"`
 
-**pypdfium2 5.0+**
+**pypdfium2 5.0+ (5.15.2 recommended)**
 - What: Convert PDF to PNG for viewing (default backend, fastest)
-- Install: `pip install pypdfium2>=5` (included in the skill environment)
+- Install: `pip install "pypdfium2>=5.15.2"` (included in the skill environment)
 - License: Apache-2.0 / BSD-3-Clause (combines PDFium under Apache 2.0 and other BSD code)
 - Optional: Lazily imported; if not installed, falls back to PyMuPDF or Poppler
 
-**Pillow (via ezdxf)**
-- What: Image processing; a transitive dependency of ezdxf
+**Pillow 10.1+ (13.0.0 recommended)**
+- What: Direct dependency used for image resizing and cropping (`Image.Resampling`)
+- Install: `pip install "pillow>=13.0.0"` (included in the skill environment)
 - License: HPND-like (permissive)
+- Required: 10.1 (oldest release with Python 3.12 wheels and `Image.Resampling`). Recommended: 13.0.0.
 
-**numpy, fonttools, pyparsing (via ezdxf)**
-- What: Supporting libraries for DXF geometry and rendering
+**matplotlib 3.10+ (3.11.2 recommended)**
+- What: Rasterization backend for approximate `ezdxf` rendering
+- Install: `pip install "matplotlib>=3.11.2"` (included in the skill environment)
+- License: PSF-based (permissive)
+- Required: 3.10 (natively supports `numpy` 2.x). Recommended: 3.11.2.
+
+**numpy, fonttools, pyparsing (via ezdxf and matplotlib)**
+- What: Supporting libraries for DXF geometry and rendering (transitive via `ezdxf` and `matplotlib`)
 - License: BSD / MIT (permissive)
 
 ### Windows only
@@ -192,10 +200,11 @@ If a step refuses, the next step is tried. If all steps refuse, the command exit
 
 | Component | Required | Recommended | Notes |
 |---|---|---|---|
-| Python | 3.10 | 3.13 | Type hints, modern standard library |
-| ezdxf | 1.4.0 | 1.4.4 | Older releases lack `ezdxf.edgeminer` or fail frame detection; 1.4.4 adds rendering and xref fixes |
-| pypdfium2 | 5.0 | 5.0 | Wheel includes all dependencies |
-| matplotlib | 3.8 | 3.8 | Needed by the ezdxf rendering path |
+| Python | 3.12 | 3.13 | Type hints, modern standard library |
+| ezdxf | 1.4.0 | 1.4.5 | Older releases lack `ezdxf.edgeminer` or fail frame detection; 1.4.5 adds rendering and xref fixes |
+| pypdfium2 | 5.0 | 5.15.2 | Wheel includes all dependencies |
+| Pillow | 10.1 | 13.0.0 | Direct dependency for image resizing and cropping (`Image.Resampling`); 10.1+ has Python 3.12 wheels |
+| matplotlib | 3.10 | 3.11.2 | Rasterization backend for approximate `ezdxf` rendering; 3.10+ supports `numpy` 2.x |
 | pywin32 | 307 | 312 | 311 and earlier leak memory in long COM sessions, but work |
 | ODA File Converter | 27.0 | 27.1 | Check for newer releases |
 | LibreDWG | 0.13 | 0.14 | Use 0.14+ for 11 CVE fixes |

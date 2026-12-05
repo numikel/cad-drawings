@@ -18,7 +18,7 @@ an ``upgrade`` command (never ``install``), and ``warnings`` carries one line pe
 ``summary.skill_version`` and ``summary.skill_dir`` say which copy of the skill ran.
 
 Exit code: 0 with the matrix, even when capabilities are missing (the matrix is the answer).
-Exit 3 only when the Python interpreter itself is older than 3.10. Exit 2 for bad arguments.
+Exit 3 only when the Python interpreter itself is older than 3.12. Exit 2 for bad arguments.
 
 Detection is read-only: registry reads (``winreg``), ``tasklist`` / ``pgrep``, ``PATH`` and
 well-known install folders, ``importlib.metadata``. No CAD application is started unless
@@ -49,13 +49,26 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, NoReturn
 
-MIN_PYTHON = (3, 10)
+MIN_PYTHON = (3, 12)
 # Floor: below it the code breaks. ezdxf before 1.3.1 has no ezdxf.edgeminer (used by measure)
-# and 1.3.5 fails the sheet-frame tests; pywin32 307 is the oldest release with wheels for every
-# supported Python (306 has none for 3.13).
-REQUIRED_VERSIONS = {"ezdxf": "1.4.0", "pywin32": "307", "pypdfium2": "5", "matplotlib": "3.8"}
+# and 1.3.5 fails the sheet-frame tests; pywin32 307 is the oldest release with wheels for
+# Python 3.12/3.13; matplotlib 3.10 supports NumPy 2.x; pillow 10.1 is the oldest with
+# Python 3.12 wheels and Image.Resampling.
+REQUIRED_VERSIONS = {
+    "ezdxf": "1.4.0",
+    "pywin32": "307",
+    "pypdfium2": "5.0",
+    "matplotlib": "3.10",
+    "pillow": "10.1",
+}
 # What install and upgrade commands ask for.
-RECOMMENDED_VERSIONS = {"ezdxf": "1.4.4", "pywin32": "312", "pypdfium2": "5", "matplotlib": "3.8"}
+RECOMMENDED_VERSIONS = {
+    "ezdxf": "1.4.5",
+    "pywin32": "312",
+    "pypdfium2": "5.15.2",
+    "matplotlib": "3.11.2",
+    "pillow": "13.0.0",
+}
 RECOMMENDED_REASONS = {
     "ezdxf": "rendering and xref fixes",
     "pywin32": "fixes a memory leak in long COM sessions",
@@ -789,7 +802,12 @@ def assess(env: Environment) -> tuple[dict[str, Any], list[str]]:
             continue
         hit = [n for n in _capability_packages(cap_name, cap) if n in outdated]
         if hit:
-            text = "; ".join(f"works with {n} {pk[n]}; {_recommendation(n)}" for n in hit)
+            if len(hit) == 1:
+                n = hit[0]
+                text = f"works with {n} {pk[n]}; {_recommendation(n)}"
+            else:
+                pairs = ", ".join(f"{n} {pk[n]}" for n in hit)
+                text = f"works with {pairs}; newer versions recommended"
             cap["note"] = f"{cap['note']}; {text}" if cap.get("note") else text
             cap["upgrade"] = pip_install(hit, env.platform, upgrade=True)
 

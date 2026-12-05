@@ -3,6 +3,8 @@ updates:
   # Python dependencies declared in pyproject.toml (the skill's runtime requirements and the dev tools)
   - package-ecosystem: "pip"
     directory: "/"
+    # Keep tests/min-deps.txt untouched: it pins the compatibility floor in lockstep with doctor.py:REQUIRED_VERSIONS.
+    exclude-paths: ["tests/min-deps.txt"]
     schedule:
       interval: "weekly"
       day: "monday"

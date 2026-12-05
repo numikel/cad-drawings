@@ -17,7 +17,7 @@ jobs:
         with:
           python-version: "3.13"
       - name: Install dependencies
-        run: python -m pip install "ezdxf>=1.4.4" pypdfium2 pillow matplotlib jsonschema pytest
+        run: python -m pip install "ezdxf>=1.4.5" "pypdfium2>=5.15.2" "pillow>=13.0.0" "matplotlib>=3.11.2" jsonschema pytest
       - name: The tag must equal the version in every file
         env:
           TAG: ${{ github.ref_name }}

@@ -22,11 +22,11 @@ from cadlib.result import ExitCode
 
 SCHEMA = Draft202012Validator(json.loads((SKILL / "assets/output.schema.json").read_text("utf-8")))
 FULL = {
-    "ezdxf": "1.4.4",
-    "pypdfium2": "5.1.0",
+    "ezdxf": "1.4.5",
+    "pypdfium2": "5.15.2",
     "pywin32": "312",
-    "pillow": "11.0",
-    "matplotlib": "3.9",
+    "pillow": "13.0.0",
+    "matplotlib": "3.11.2",
     "pymupdf": None,
     "jsonschema": "4.0",
 }
@@ -75,11 +75,21 @@ def test_package_state() -> None:
     assert std.package_state("ezdxf", "1.3.0") == "old"  # below the required floor
     assert std.package_state("ezdxf", "1.4.0") == "outdated"  # works, upgrade recommended
     assert std.package_state("ezdxf", "1.4.3") == "outdated"
-    assert std.package_state("ezdxf", "1.4.4") == "ok"
+    assert std.package_state("ezdxf", "1.4.4") == "outdated"
+    assert std.package_state("ezdxf", "1.4.5") == "ok"
     assert std.package_state("pywin32", "306") == "old"
     assert std.package_state("pywin32", "307") == "outdated"
     assert std.package_state("pywin32", "311") == "outdated"
     assert std.package_state("pywin32", "312") == "ok"
+    assert std.package_state("pillow", "10.0") == "old"
+    assert std.package_state("pillow", "10.1") == "outdated"
+    assert std.package_state("pillow", "13.0.0") == "ok"
+    assert std.package_state("matplotlib", "3.9.0") == "old"
+    assert std.package_state("matplotlib", "3.10.0") == "outdated"
+    assert std.package_state("matplotlib", "3.11.2") == "ok"
+    assert std.package_state("pypdfium2", "4.30.0") == "old"
+    assert std.package_state("pypdfium2", "5.0.0") == "outdated"
+    assert std.package_state("pypdfium2", "5.15.2") == "ok"
     assert std.package_state("jsonschema", "0.1") == "ok"  # no minimum
 
 
@@ -141,7 +151,15 @@ def test_worst_case_output_fits_in_4_kb() -> None:
         installs=busy.installs,
         oda="C:/Program Files/ODA/x/ODAFileConverter.exe",
         libredwg={"dwg2dxf": "/usr/bin/dwg2dxf", "dxf2dwg": "/usr/bin/dxf2dwg"},
-        packages=dict(FULL, ezdxf="1.4.0", pywin32="307", pymupdf="1.24"),
+        packages=dict(
+            FULL,
+            ezdxf="1.4.0",
+            pypdfium2="5.0.0",
+            matplotlib="3.10.0",
+            pillow="10.1.0",
+            pywin32="307",
+            pymupdf="1.24",
+        ),
         orphans=[
             {"pid": 4242 + i, "image": "acad.exe", "role": "cad", "run": "r"} for i in range(5)
         ],
@@ -218,7 +236,7 @@ def test_linux_oda_without_display_or_xvfb_is_not_usable() -> None:
 
 def test_old_ezdxf_is_degraded_with_an_upgrade_command() -> None:
     c = caps(make_env(packages=dict(FULL, ezdxf="1.3.0")))
-    assert c["read_dxf"]["status"] == "degraded" and "1.4.4" in c["read_dxf"]["install"][0]
+    assert c["read_dxf"]["status"] == "degraded" and "1.4.5" in c["read_dxf"]["install"][0]
     assert c["read_dwg"]["status"] == "missing"
 
 
@@ -227,9 +245,9 @@ def test_ezdxf_below_floor_is_still_missing() -> None:
     assert c["read_dxf"]["status"] == "degraded"
     for name in ("read_dwg", "convert"):
         assert c[name]["status"] == "missing", name
-        assert "ezdxf>=1.4.4" in c[name]["install"][0], name
+        assert "ezdxf>=1.4.5" in c[name]["install"][0], name
     assert c["render"]["status"] != "available"  # only the COM + PDF path is left
-    assert "ezdxf>=1.4.4" in c["render"]["install"][0]
+    assert "ezdxf>=1.4.5" in c["render"]["install"][0]
     assert c["render"]["status"] == "missing" or c["render"]["via"] == "com+pypdfium2"
     assert all("upgrade" not in cap for cap in c.values())
 
@@ -241,7 +259,7 @@ def test_ezdxf_between_floor_and_recommended_is_available_with_upgrade() -> None
     for name in ("read_dxf", "read_dwg", "render", "convert"):
         assert c[name]["status"] == "available", name
         assert "install" not in c[name], name
-        assert "ezdxf>=1.4.4" in c[name]["upgrade"][0], name
+        assert "ezdxf>=1.4.5" in c[name]["upgrade"][0], name
         assert "works with ezdxf 1.4.3" in c[name]["note"], name
         assert "recommended" in c[name]["note"], name
     for name in ("plot_deliverable", "edit_dwg", "pdf_to_png"):
@@ -395,8 +413,11 @@ def test_live_report_validates_against_the_schema() -> None:
     assert len(json.dumps(report).encode("utf-8")) <= 4096
 
 
-def test_python_too_old_is_exit_3(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(sys, "version_info", (3, 9, 0, "final", 0))
+@pytest.mark.parametrize("version", [(3, 9, 0), (3, 10, 0), (3, 11, 9)])
+def test_python_too_old_is_exit_3(
+    monkeypatch: pytest.MonkeyPatch, version: tuple[int, int, int]
+) -> None:
+    monkeypatch.setattr(sys, "version_info", (*version, "final", 0))
     report = std.build_report()
     monkeypatch.undo()
     SCHEMA.validate(report)
@@ -613,10 +634,17 @@ def test_render_without_pypdfium2_degrades_instead_of_failing() -> None:
 
 
 def test_old_matplotlib_is_not_enough() -> None:
-    assert std.REQUIRED_VERSIONS["matplotlib"] == "3.8"
-    c = caps(make_env("linux", packages=dict(FULL, matplotlib="3.7.5")))
+    assert std.REQUIRED_VERSIONS["matplotlib"] == "3.10"
+    c = caps(make_env("linux", packages=dict(FULL, matplotlib="3.9.0")))
     assert c["render"]["status"] == "missing"
-    assert any("matplotlib>=3.8" in cmd for cmd in c["render"]["install"])
+    assert any("matplotlib>=3.11.2" in cmd for cmd in c["render"]["install"])
+
+
+def test_old_pillow_is_not_enough() -> None:
+    assert std.REQUIRED_VERSIONS["pillow"] == "10.1"
+    c = caps(make_env("linux", packages=dict(FULL, pillow="10.0.0")))
+    assert c["render"]["status"] == "missing"
+    assert any("pillow>=13.0.0" in cmd for cmd in c["render"]["install"])
 
 
 def test_com_render_survives_without_the_ezdxf_stack_but_says_so() -> None:

@@ -88,7 +88,7 @@ def _prepare_base(root: Path) -> None:
 
 
 def _iso(ts: float) -> str:
-    return dt.datetime.fromtimestamp(ts, tz=dt.timezone.utc).isoformat(timespec="seconds")
+    return dt.datetime.fromtimestamp(ts, tz=dt.UTC).isoformat(timespec="seconds")
 
 
 def _write_json(path: Path, data: Any) -> None:
@@ -161,7 +161,7 @@ class RunContext:
         global _CURRENT
         root = runs_base(base)
         _prepare_base(root)
-        stamp = dt.datetime.now(tz=dt.timezone.utc).strftime("%Y%m%d-%H%M%S")
+        stamp = dt.datetime.now(tz=dt.UTC).strftime("%Y%m%d-%H%M%S")
         slug = re.sub(r"[^A-Za-z0-9_]+", "-", command).strip("-") or "run"
         for _ in range(20):
             candidate = root / f"{stamp}-{slug}-{secrets.token_hex(2)}"
