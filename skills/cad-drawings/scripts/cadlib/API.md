@@ -76,7 +76,7 @@ def convert(
 ## `dxf.py` (T1) — commands `info`, `find`, `dump`, `fingerprint`, `diff`
 Helper: `load_dxf(path: Path, ctx) -> ezdxf.document.Drawing` (DWG input is converted first through `convert`, cached; `ezdxf.readfile` with `recover` fallback; never `ezdxf.addons.dwg`).
 
-- `info FILE [--conventions]`: units (`$INSUNITS`, `$MEASUREMENT`), extents, layouts in tab order with page setup and viewports (center, size, scale, twist, frozen layers, **status**), layers (count, frozen/off), block stats, xrefs (attach/overlay/unresolved/bound; note `$0$` prefixes), missing SHX fonts (best effort), `.dwl` lock files next to the source. `--conventions` adds text styles/heights, title block guess, naming patterns. Summary small; full report to `info.json`.
+- `info FILE [--conventions]`: units (`$INSUNITS`, `$MEASUREMENT`), extents, layouts in tab order with page setup and viewports (center, size, scale, twist, frozen layers, **status**), layers (count, frozen/off), block stats, xrefs (attach/overlay/unresolved/bound; note `$0$` prefixes), missing SHX fonts (best effort), `.dwl` lock files next to the source. `--conventions` adds text styles/heights, title block guess, title-block field labels (`title_block_fields`, no values), naming patterns. Summary small; full report to `info.json`.
 - `find FILE [FILE ...] --pattern REGEX [-i] [--where text,attrib,layer,block] [--hidden include|only|exclude]`: scans TEXT, MTEXT (plain text and raw), ATTRIB/ATTDEF, layer names and block names in **all spaces and in block definitions**; each hit: file, handle, type, space/layout/block, layer, plain+raw text, insertion point, `visible_in_space` (layer on/thawed, block instantiated), and `prints_on` (layouts whose active viewport window contains it and whose viewport does not freeze its layer; null when unknown). Hits to `find.jsonl`; summary has counts per type/space.
 - `dump FILE [--space model|paper|all|NAME] [--type T ...] [--layer L ...] [--window X1,Y1,X2,Y2] [--handle H ...] [--limit N]`: JSONL of entities to `dump.jsonl`; default limit 5000 with a warning when cut.
 - `fingerprint FILE [--out PATH]`: JSON of graphic entities (handle, type, layout or block, layer, bbox, sha1 of plain text, insertion point) + per-type counts + viewport table; written to the run dir; the temporary DXF is deleted after use.
@@ -285,3 +285,34 @@ def ensure_layer(
 | C | `cadlib/plot.py`, `tests/test_plot.py`, `references/plotting.md` |
 | D | `cadlib/conventions.py`, `tests/test_conventions.py` |
 | main | `result.py`, `__init__.py`, `cad.py`, this file, `SKILL.md`, `references/drafting-standards.md`, `evals/`, `docs/measurements.md`, `CHANGELOG.md`, version files |
+
+## 0.6.0 contract — title-block field labels (Issue #6 / L10)
+
+### `title_block.py` + `drawing_info._conventions`
+```python
+def extract_title_block_fields(
+    doc: Drawing,
+    model: DocModel,
+    *,
+    deadline: Deadline | None = None,
+) -> list[dict[str, Any]]: ...
+```
+- `drawing_info._conventions(doc, model)` adds `"title_block_fields": extract_title_block_fields(doc, model)` to `info["conventions"]` (always present when `conventions=True`; `[]` when no title-block fields exist). `info` stdout `summary` is unchanged.
+- **Zero values leaked:** no field value string ever appears in `title_block_fields` or `conventions.json`.
+- **Entry shape** (grouped per unique field across layouts):
+  - `label`: canonical display label (`str`; for `attribute`: `tag.strip()`; for `text_pair`: normalized single-line plain text with trailing `:` stripped).
+  - `kind`: `"attribute"` | `"text_pair"`.
+  - `layouts`: list of paper layout names in tab order (deduplicated).
+  - `anchor`: representative `[x, y]` (`r4`) from the first layout where the field appears, or `None`.
+  - `empty`: `bool` (`True` iff every occurrence has an empty/whitespace-only value).
+  - `shared`: `bool` (`True` iff `len(layouts) >= 2`, `not empty`, and all occurrences carry the same normalized value).
+  - Attribute-only keys: `block` (`str`), optional `prompt` (non-empty `ATTDEF.dxf.prompt`), optional `invisible: True` (omitted when `False`), optional `constant: True` (omitted when `False`).
+- **Attribute extraction:** direct and bounded nested paper-space `INSERT`s (`MAX_NESTING = 8`, `ExpansionBudget(MAX_EXPANDED_ENTITIES)`) belonging to repeated paper-space blocks (appearing on `>= max(1, len(model.paper_names) // 2)` layouts) or nested inside them; includes invisible `ATTRIB`s, `ATTDEF.dxf.prompt`, and `CONSTANT` `ATTDEF`s.
+- **Loose text-pair extraction:** direct paper-space `TEXT`/`MTEXT` on printable layers inside the title-block area (layered heuristic: closed sub-frame rectangle anchored to bottom/right edge of sheet frame covering `2%–45%` of frame area → fallback to ISO 7200 bottom-right region `right 55% × bottom 35%`). Language-neutral signals only: (A) short single-line text ending with `:` paired with nearest right/below neighbor (or blank `empty=True`); (B) on `>= 2` layouts, short single-line colon-less text repeating identically at matching coordinates whose right/below neighbor varies across layouts.
+
+### `conventions.py` — 10th aggregate table
+- `AGGREGATES` appends `"title_block_fields"`.
+- `BASIS["title_block_fields"] = "paper layouts where the title-block field label appears"`.
+- `FileFacts` stores per-field `(label, kind, layouts)` tuples read from `info["conventions"].get("title_block_fields", [])`.
+- `aggregate()` tallies `(label.lower(), kind)` at most once per paper layout with `of = named_layouts` (total paper layouts across sampled files).
+- Each aggregate row is compact: `{"label": <str>, "kind": "attribute" | "text_pair", "count": <int>, "of": <int>}` so `_fit()` keeps `Result.to_json()` strictly `<= 4096 B`.

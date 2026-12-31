@@ -16,7 +16,7 @@ compatibility: >-
   ODA File Converter, or LibreDWG. Run scripts/doctor.py first to check what is installed and get
   install options per platform.
 metadata:
-  version: "0.5.0"
+  version: "0.6.0"
 ---
 
 ## Overview
@@ -79,6 +79,7 @@ Run `python scripts/cad.py --help` for the full list. Each command can be called
 - `measure` — Lengths and areas of selected entities in a chosen unit, from `$INSUNITS`; hatch minus islands; no total across entity types
 - `register` — Transform (shift, scale, rotation) between two drawings from control points, with residuals and independent check points; does not open any drawing
 - `qa` — Mechanical checks with severity on a drawing (units, empty layouts, viewport scale, missing xrefs, sheet frame inside the printable area, text sticking out of the frame; `--frame-layer` names the frame layer, `--baseline OLD` reports texts that grew or wrapped since an earlier version) and on a plotted PDF (page count and size, empty content, required or forbidden text, content clipped at the page edge, plot shifted from where the layout puts the frame); exit 7 only for errors
+- `conventions` — Sample recent drawings (files or a folder) and aggregate units, paper sizes, text styles and heights, layers, title-block blocks and field labels, and layout naming patterns with `count`/`of` for `CAD_CONVENTIONS.md`
 - `cleanup` — List and delete run directories and cache, with dry-run preview
 
 All commands write to a fresh run directory (never next to the source). Large results go to files; the JSON summary stays under ~4 KB. Commands that can read a DWG accept `--allow-com` (the user agreed to start their CAD application) and `--backend auto|com|oda|libredwg`; `render` uses `--backend auto|com|ezdxf` for the render engine. Failed commands still report `run_dir` and `log`.
@@ -227,7 +228,7 @@ Before editing or plotting, look for the project's `CAD_CONVENTIONS.md`: first i
 python scripts/cad.py conventions <folder or files> [--max-files 20]
 ```
 
-This aggregates units, paper sizes, text styles and heights, layer names, title-block blocks and naming patterns across the files, each with a count (`41 of 44 layouts use A1`) ready for the template's `Source` column; `info <file> --conventions` does the same for one sheet. Ask the user to confirm or correct each, then save the answers to `CAD_CONVENTIONS.md` using the template in `references/cad-conventions-template.md`, or copy `references/CAD_CONVENTIONS.default.md` into the project and adapt each field.
+This aggregates units, paper sizes, text styles and heights, layer names, title-block blocks and field labels (block attributes and loose label/value pairs, without values), and naming patterns across the files, each with a count (`41 of 44 layouts use A1`) ready for the template's `Source` column and `CAD_CONVENTIONS.md` §4; `info <file> --conventions` does the same for one sheet. Ask the user to confirm or correct each, then save the answers to `CAD_CONVENTIONS.md` using the template in `references/cad-conventions-template.md`, or copy `references/CAD_CONVENTIONS.default.md` into the project and adapt each field.
 
 Conventions capture what the drawings teach: sheet sizes, units, layer naming, title block field meanings, text heights, scales. With them recorded, the agent does not have to infer or ask again.
 

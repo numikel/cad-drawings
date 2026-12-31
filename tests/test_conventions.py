@@ -436,3 +436,137 @@ def test_fit_shrinks_the_top_lists_until_the_summary_fits() -> None:
     assert len(json.dumps(result.to_dict(), ensure_ascii=False).encode("utf-8")) <= MAX_JSON_BYTES
     assert result.summary["top"]["layers"], "at least one entry is kept per table"
     assert len(result.summary["top"]["layers"]) < conventions.SUMMARY_TOP
+
+
+# --------------------------------------------------------------------------------------
+# title-block fields (Issue #6)
+# --------------------------------------------------------------------------------------
+
+
+def _make_attr_drawing(
+    path: Path,
+    layout_specs: list[tuple[str, dict[str, str]]],
+    *,
+    block_name: str = "TB_BLK",
+    extra_layers: list[str] | None = None,
+    extra_styles: list[str] | None = None,
+) -> None:
+    doc = ezdxf.new("R2018", setup=True)
+    doc.header["$INSUNITS"] = 4
+    for layer_name in extra_layers or ():
+        doc.layers.add(layer_name)
+    for style_name in extra_styles or ():
+        doc.styles.add(style_name, font="arial.ttf")
+
+    tags = list(dict.fromkeys(tag for _, values in layout_specs for tag in values))
+    blk = doc.blocks.new(block_name)
+    blk.add_lwpolyline([(0, 0), (120, 0), (120, 40), (0, 40)], close=True)
+    for idx, tag in enumerate(tags):
+        blk.add_attdef(tag, (10.0, 36.0 - 2.5 * idx), text="", dxfattribs={"height": 2.0})
+
+    for idx, (layout_name, values) in enumerate(layout_specs):
+        layout: Any
+        if idx == 0:
+            doc.layouts.rename("Layout1", layout_name)
+            layout = doc.layouts.get(layout_name)
+        else:
+            layout = doc.layouts.new(layout_name)
+        layout.page_setup(size=(420.0, 297.0), margins=(10, 10, 10, 10), units="mm", device="None")
+        ref = layout.add_blockref(block_name, (290.0, 10.0))
+        ref.add_auto_attribs(values)
+
+    doc.saveas(path)
+
+
+def test_conventions_aggregates_title_block_fields_per_layout(
+    fixtures_dir: Path, runs: Path
+) -> None:
+    result = run_conventions([str(fixtures_dir / n) for n in TRIO], runs)
+    assert result.exit_code == ExitCode.OK
+
+    data = report(result)
+    assert "title_block_fields" in conventions.AGGREGATES
+    assert "title_block_fields" in data["basis"]
+
+    fields = data["aggregates"]["title_block_fields"]
+    for label in ("DRAWN", "DATE", "REV", "TITLE"):
+        row = entry(fields, label=label)
+        assert row["kind"] == "text_pair"
+        assert (row["count"], row["of"]) == (4, 5)
+
+    report_text = Path(result.outputs["conventions"]["path"]).read_text(encoding="utf-8")
+    stdout_text = result.to_json()
+    for value in (
+        "A. Drafter",
+        "B. Drafter",
+        "GROUND FLOOR PLAN",
+        "UPPER FLOOR PLAN",
+        "2026-01-15",
+    ):
+        assert value not in report_text
+        assert value not in stdout_text
+
+
+def test_conventions_aggregates_attributed_title_block_fields(runs: Path, tmp_path: Path) -> None:
+    folder = tmp_path / "attr_set"
+    folder.mkdir()
+    _make_attr_drawing(
+        folder / "file1.dxf",
+        [
+            ("S1", {"DWG_NO": "VAL-DWG-001", "REV": "VAL-REV-A"}),
+            ("S2", {"DWG_NO": "VAL-DWG-002", "REV": "VAL-REV-B"}),
+        ],
+    )
+    _make_attr_drawing(
+        folder / "file2.dxf",
+        [("S1", {"DWG_NO": "VAL-DWG-003"})],
+    )
+
+    result = run_conventions([str(folder)], runs)
+    assert result.exit_code == ExitCode.OK
+
+    fields = report(result)["aggregates"]["title_block_fields"]
+    dwg_no = entry(fields, label="DWG_NO")
+    assert dwg_no["kind"] == "attribute"
+    assert (dwg_no["count"], dwg_no["of"]) == (3, 3)
+
+    rev = entry(fields, label="REV")
+    assert rev["kind"] == "attribute"
+    assert (rev["count"], rev["of"]) == (2, 3)
+
+    report_text = Path(result.outputs["conventions"]["path"]).read_text(encoding="utf-8")
+    for value in ("VAL-DWG-001", "VAL-DWG-002", "VAL-DWG-003", "VAL-REV-A", "VAL-REV-B"):
+        assert value not in report_text
+
+
+def test_conventions_summary_fits_in_4_kb_with_many_title_block_fields(
+    runs: Path, tmp_path: Path
+) -> None:
+    folder = tmp_path / "noisy_tb"
+    folder.mkdir()
+    tags = [f"LONG_FIELD_TAG_{k:02d}_" + "X" * 35 for k in range(12)]
+    for i in range(15):
+        layers = [f"NOISY-LAYER-{i:02d}-{j:02d}-" + "L" * 20 for j in range(40)]
+        styles = [f"NoisyStyle_{i:02d}_{j:02d}_" + "S" * 15 for j in range(5)]
+        specs = [
+            ("S1", {tag: f"V-{i:02d}-1-{k:02d}" for k, tag in enumerate(tags)}),
+            ("S2", {tag: f"V-{i:02d}-2-{k:02d}" for k, tag in enumerate(tags)}),
+        ]
+        _make_attr_drawing(
+            folder / f"noisy-{i:02d}.dxf",
+            specs,
+            extra_layers=layers,
+            extra_styles=styles,
+        )
+
+    result = run_conventions([str(folder)], runs)
+    assert result.exit_code == ExitCode.OK
+    assert len(json.dumps(result.to_dict(), ensure_ascii=False).encode("utf-8")) <= MAX_JSON_BYTES
+    text = result.to_json()
+    assert len(text.encode("utf-8")) <= MAX_JSON_BYTES
+    assert "truncated" not in json.loads(text)["summary"]
+
+    fields = report(result)["aggregates"]["title_block_fields"]
+    assert len(fields) == 12
+    assert {row["label"] for row in fields} == set(tags)
+    assert all(row["of"] == 30 and row["count"] == 30 for row in fields)

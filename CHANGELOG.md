@@ -7,6 +7,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-31
+
+### Added
+
+- **Title-block field labels in `info --conventions` and `conventions`** (#6): `info --conventions` now includes `conventions.title_block_fields` listing both block attributes (`ATTRIB` tags, `ATTDEF` prompts, invisible and constant flags, including bounded nested title-block inserts) and loose paper-space `TEXT`/`MTEXT` label/value pairs (language-neutral rules inside a detected title-block sub-frame or ISO 7200 bottom-right region), reporting `layouts`, `anchor`, `empty`, and `shared` without ever emitting field values.
+- **`conventions` aggregate `title_block_fields`:** tallies each `(label, kind)` per paper layout (`count` / `of` total paper layouts across sampled files) alongside the existing aggregates while keeping stdout JSON under 4 KB.
+
 ## [0.5.0] - 2026-12-05
 
 ### Changed

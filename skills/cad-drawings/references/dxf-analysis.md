@@ -113,6 +113,8 @@ for entity in dwg.modelspace():
                 print(f"Attribute: {attrib.dxf.tag} = {attrib.dxf.text}")
 ```
 
+The human-readable prompt is stored on the block definition's `ATTDEF` (`entity.dxf.prompt`), not on `INSERT.attribs` (`ATTRIB` entities hold `tag` and `text`). To resolve prompts for an insertion, match tags against the `ATTDEF` entities in `dwg.blocks[insert.dxf.name]`.
+
 ## Handle and version limits
 
 Handles are opaque identifiers valid only within a single file and version. In DXF, handles are stored as hex strings (e.g., `"2A5"`). ezdxf transparently converts them:

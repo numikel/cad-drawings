@@ -19,6 +19,7 @@ if TYPE_CHECKING:
 from .drawing import Loaded
 from .entities import anchor_of, iter_locations
 from .printing import DocModel
+from .title_block import extract_title_block_fields
 from .util import _LAYOUT_BLOCKS, _is_anonymous, _pt, path_is_local, r4, safe_is_file
 
 _BOUND_XREF = re.compile(r"^(?P<xref>.+)\$\d+\$(?P<name>.+)$")
@@ -226,6 +227,7 @@ def _conventions(doc: Drawing, model: DocModel) -> dict[str, Any]:
             if per_layout_text
             else None,
         },
+        "title_block_fields": extract_title_block_fields(doc, model),
         "layer_prefixes": prefixes(layer_names),
         "block_prefixes": prefixes(block_names),
         "layout_names": model.paper_names,

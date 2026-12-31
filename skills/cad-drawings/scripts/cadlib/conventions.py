@@ -53,6 +53,7 @@ AGGREGATES = (
     "block_prefixes",
     "title_block_blocks",
     "layout_name_patterns",
+    "title_block_fields",
 )
 
 BASIS = {
@@ -67,6 +68,7 @@ BASIS = {
     "block_prefixes": "files where the prefix is among the 10 most common block-name prefixes",
     "title_block_blocks": "files where the block repeats on most paper layouts (title block guess)",
     "layout_name_patterns": "paper layouts; digit runs replaced by #",
+    "title_block_fields": "paper layouts where the title-block field label appears",
 }
 
 
@@ -86,6 +88,7 @@ class FileFacts:
     block_prefixes: list[str] = field(default_factory=list)
     title_blocks: list[str] = field(default_factory=list)
     layout_names: list[str] = field(default_factory=list)
+    title_block_fields: list[tuple[str, str, tuple[str, ...]]] = field(default_factory=list)
 
 
 # -- reading one file -----------------------------------------------------------------------
@@ -131,6 +134,12 @@ def facts_from_info(info: dict[str, Any]) -> FileFacts:
         b["block"] for b in conv["title_block_guess"]["repeated_paper_space_blocks"]
     ]
     facts.layout_names = list(conv["layout_names"])
+    for entry in conv.get("title_block_fields") or ():
+        label = str(entry.get("label", "")).strip()
+        kind = str(entry.get("kind", "")).strip()
+        layouts = tuple(dict.fromkeys(str(lay) for lay in (entry.get("layouts") or ()) if str(lay)))
+        if label and kind and layouts:
+            facts.title_block_fields.append((label, kind, layouts))
     return facts
 
 
@@ -225,6 +234,7 @@ def aggregate(all_facts: list[FileFacts]) -> dict[str, list[dict[str, Any]]]:
     """Tally the facts of all sampled files into the ``AGGREGATES`` tables."""
     units, sizes, styles, heights, layers = Tally(), Tally(), Tally(), Tally(), Tally()
     layer_prefixes, block_prefixes, title_blocks, patterns = Tally(), Tally(), Tally(), Tally()
+    tb_fields = Tally()
     sized_layouts = named_layouts = 0
     for f in all_facts:
         units.add(f.units, {"insunits": f.units[0], "measurement": f.units[1]})
@@ -246,6 +256,15 @@ def aggregate(all_facts: list[FileFacts]) -> dict[str, list[dict[str, Any]]]:
         for name in f.layout_names:
             patterns.add(_pattern(name), {"pattern": _pattern(name), "example": name})
         named_layouts += len(f.layout_names)
+        seen_tb: set[tuple[str, str, str]] = set()
+        for label, kind, layouts in f.title_block_fields:
+            key = (label.lower(), kind)
+            for lay in layouts:
+                sig = (lay.lower(), key[0], key[1])
+                if sig in seen_tb:
+                    continue
+                seen_tb.add(sig)
+                tb_fields.add(key, {"label": label, "kind": kind})
     n = len(all_facts)
     return {
         "units": units.ranked(n),
@@ -257,6 +276,7 @@ def aggregate(all_facts: list[FileFacts]) -> dict[str, list[dict[str, Any]]]:
         "block_prefixes": block_prefixes.ranked(n),
         "title_block_blocks": title_blocks.ranked(n),
         "layout_name_patterns": patterns.ranked(named_layouts),
+        "title_block_fields": tb_fields.ranked(named_layouts),
     }
 
 
@@ -472,7 +492,7 @@ def _add_conventions_args(p: argparse.ArgumentParser) -> None:
 
 COMMANDS = {
     "conventions": Command(
-        help="what recent drawings have in common: units, paper sizes, text, layers (counts)",
+        help="what recent drawings share: units, paper sizes, text, layers, title-block fields",
         add_arguments=_add_conventions_args,
         run=_run_conventions,
         epilog=(
