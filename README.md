@@ -71,6 +71,7 @@ python skills/cad-drawings/scripts/doctor.py
 - **Render** each layout to PNG, with crop and tiles for checking details.
 - **Edit** DXF directly or DWG through the CAD application: replace text, change properties, move entities, clone copies, delete, and pan viewports. Every edit is validated in two passes and verified against the original.
 - **Plot** deliverable PDFs from the CAD application with control over device, media, scale, rotation, and plot area.
+- **Infer project conventions** across recent drawings: units, sheet sizes, text styles and heights, layers, title-block blocks and field labels (without values), and naming patterns with counts ready for `CAD_CONVENTIONS.md`.
 - **Short JSON on stdout** from every command, details in files, meaningful exit codes. Agents never have to parse a wall of text or guess whether a command failed.
 
 ## Example

@@ -52,9 +52,11 @@ Read this when you create or update a project's `CAD_CONVENTIONS.md` together wi
 ## 4. Title block
 | Key | Value | Source | Infer from / ask |
 |---|---|---|---|
-| Block name, insertion point, space (layout / model) | | | inserts with attributes in layouts |
+| Block name, insertion point, space (layout / model) | | | inserts with attributes in layouts (`conventions` / `info --conventions`) |
 | Drawing number and sheet-number format (regex) | | | existing attribute values |
 | Fields the agent must never fill | | | ask (signatures, approvals, stamps) |
+
+Run `conventions` or `info --conventions` to collect `title_block_fields` (attribute tags, `ATTDEF` prompts, and loose label/value pairs, with counts and no values) to populate this table.
 
 | Tag | Meaning (ISO 7200 field) | Mandatory | Filled by | Format / example |
 |---|---|---|---|---|
